@@ -1,0 +1,54 @@
+{
+  "name": "untidl-desktop",
+  "version": "0.321.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "UnTidl for Windows: an Electron window around the UnTidl web app.",
+  "main": "electron/main.js",
+  "scripts": {
+    "app": "electron .",
+    "predist": "node scripts/predist.js",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.untidl.app",
+    "productName": "UnTidl",
+    "copyright": "UnTidl",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "UnTidl-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "UnTidl",
+      "runAfterFinish": true
+    }
+  }
+}

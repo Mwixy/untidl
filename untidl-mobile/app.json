@@ -1,0 +1,147 @@
+{
+  "expo": {
+    "name": "UnTidl",
+    "slug": "untidl",
+    "scheme": "untidl",
+    "version": "1.5.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#1e1f22",
+    "ios": {
+      "bundleIdentifier": "com.untidl.app",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "UnTidl uses the microphone for voice calls.",
+        "NSCameraUsageDescription": "UnTidl uses the camera for video calls and photos.",
+        "NSPhotoLibraryUsageDescription": "UnTidl lets you send photos from your library.",
+        "UIBackgroundModes": [
+          "audio",
+          "remote-notification",
+          "voip"
+        ],
+        "NSPhotoLibraryAddUsageDescription": "UnTidl saves photos and clips you download to your library.",
+        "RTCAppGroupIdentifier": "group.com.untidl.app",
+        "RTCScreenSharingExtension": "com.untidl.app.broadcast"
+      },
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.untidl.app"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.untidl.app",
+      "googleServicesFile": "./google-services.json",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#1e1f21",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.USE_FULL_SCREEN_INTENT",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.WAKE_LOCK",
+        "android.permission.VIBRATE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#87a330",
+          "defaultChannel": "messages",
+          "enableBackgroundRemoteNotifications": true
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#1e1f22"
+        }
+      ],
+      "expo-router",
+      "expo-secure-store",
+      "expo-video",
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "UnTidl uses the camera for video calls and going live.",
+          "microphonePermission": "UnTidl uses the microphone for voice calls and going live."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "UnTidl lets you send photos from your library.",
+          "cameraPermission": "UnTidl uses the camera for video calls and photos."
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Inter-400.ttf",
+            "./assets/fonts/Inter-500.ttf",
+            "./assets/fonts/Inter-600.ttf",
+            "./assets/fonts/Inter-700.ttf",
+            "./assets/fonts/Inter-800.ttf"
+          ]
+        }
+      ],
+      "./plugins/adi-registration",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "UnTidl uses the camera for video calls, photos and scanning QR codes.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class org.webrtc.** { *; }\n-dontwarn org.webrtc.**\n-keep class com.oney.WebRTCModule.** { *; }"
+          }
+        }
+      ],
+      "@bacons/apple-targets"
+    ],
+    "extra": {
+      "serverUrl": "https://untidl.com",
+      "eas": {
+        "projectId": "d2f4b525-f6ca-4c0c-899d-33a28ba0cfb1"
+      }
+    },
+    "owner": "mwixy",
+    "locales": {
+      "tr": "./locales/tr.json"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/d2f4b525-f6ca-4c0c-899d-33a28ba0cfb1"
+    }
+  }
+}

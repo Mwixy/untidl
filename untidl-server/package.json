@@ -1,0 +1,29 @@
+{
+  "name": "untidl-server",
+  "version": "0.321.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "UnTidl Server: the Node.js server behind the UnTidl web app, desktop app and mobile app.",
+  "scripts": {
+    "start": "node scripts/run.js",
+    "restart": "node scripts/restart.js",
+    "sync": "node scripts/sync.js",
+    "server:restart": "node scripts/sync.js --restart",
+    "unreads:domain": "node scripts/unreads-domain.js",
+    "backup": "node scripts/backup.js",
+    "server": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "stats": "node scripts/stats.js",
+    "shop:names": "node scripts/shopnames.js"
+  },
+  "dependencies": {
+    "@twemoji/api": "^17.0.3",
+    "emojibase-data": "^17.0.0",
+    "esbuild": "^0.25.10",
+    "express": "^4.21.2",
+    "ffmpeg-static": "^5.3.0",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^1.5.2",
+    "socket.io": "^4.8.1"
+  }
+}

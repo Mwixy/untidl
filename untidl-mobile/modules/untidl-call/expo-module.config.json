@@ -1,0 +1,10 @@
+{
+  "platforms": ["android", "apple"],
+  "android": {
+    "modules": ["expo.modules.untidlcall.UntidlCallModule"]
+  },
+  "apple": {
+    "modules": ["UntidlCallModule"],
+    "appDelegateSubscribers": ["UntidlCallAppDelegate"]
+  }
+}

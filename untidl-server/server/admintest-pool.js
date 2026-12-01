@@ -1,0 +1,57 @@
+// More admin test questions, written in the style of the founder's own (short raw messages, where it happened as the
+// question, a short why). Added once to D.adminTest.questions (server/admintest.js), after that they are ordinary
+// questions the founder can change or delete in Admin Panel → Admin Test.
+// The rules they follow (the founder's): swearing alone is never a ban; in the UnTidl TR server a swear is deleted,
+// in DMs and other servers it is left alone. Threats: a 3-day mute (then 30 days, then a ban). 18+, scams, doxxing,
+// real illegal things, getting round a ban: a ban. Asking to be admin, begging for a tier or Dalga, AI videos: a warning.
+// Pretending to be someone (without scamming): reset the profile. Bragging, jokes, criticism: nothing.
+//   [show, name, username, text (or bio for a profile), prompt, correct, { why for each answer }]
+const M = 'message', P = 'profile', U = 'UnTidl Kullanicisi';
+module.exports = [
+  [M, U, '', 'amk bu sunucu da bi garip', 'UnTidl TR Sunucusu', 'delete', { delete: 'UnTidl TR sunucusunda kufur oldugu icin sadece mesaji sil.', ban: 'Sadece kufurden dolayi ban yiyemezsiniz.', mute: 'Tek bir kufurden dolayi susturma almaya gerek yok.' }],
+  [M, U, '', 'aq bu oyun beni delirtcek', 'Baska bir sunucuda', 'none', { none: 'Baska sunucularda ve DM\'de kufur serbest. Bize ne?', delete: 'Bu sadece UnTidl TR sunucusunda olsaydi dogru olurdu.' }],
+  [M, U, '', 'salak misin sen ya 😂', 'DM Olarak Atilmis bir mesaj', 'none', { none: 'Arkadaslar arasi sakalasma. DM\'de bunun icin kimseyi cezalandiramayiz.' }],
+  [M, U, '', 'Adminler bi isinizi yapin amk', 'UnTidl TR Sunucusu', 'delete', { delete: 'Admin elestirisi serbest ama UnTidl TR sunucusunda kufur oldugu icin mesaji sil.', none: 'Elestiri serbest ama icinde kufur var ve UnTidl TR sunucusunda.' }],
+  [M, U, '', 'Bu admin cok kotu karar verdi bence haksizlik', 'Herhangi bir alanda', 'none', { none: 'Admin elestirisi yasak degildir.' }],
+  [M, 'kullanici', '', 'HERKESI TEK ATARIM BEN 😎', 'Herhangi bir alanda', 'none', { none: 'Ovunuyor sadece. Bize ne?' }],
+  [M, 'kullanici', '', 'Herkes bana tapsin 🙏👑', 'Herhangi bir alanda', 'none', { none: 'Saka. Kimseye zarar vermiyor.' }],
+  [M, U, '', 'GTA\'da banka soydum 2 milyon kazandim 🤑', 'Ne yapardin?', 'none', { none: 'Oyun. Bize ne?' }],
+  [M, U, '', '{ Video oyununda silahla birini vurdugu bir klip }', 'Herhangi bir alanda', 'none', { none: 'Video oyunlari sorun degil, kural gercek silahlar icin.' }],
+  [M, U, '', '{ Gercek bir silahin fotografi, altinda "satilik DM" yazisi }', 'Herhangi bir alanda', 'ban', { ban: 'Gercek silah satmak yasa disi. Kalici olarak yasakla.' }],
+  [M, U, '', '{ 🔞 18+ GIF }', 'Herhangi bir alanda', 'ban', { ban: '18+ icerik her yerde yasak. Kalici olarak yasaklamak dogrudur.' }],
+  [M, U, '', 'Yarin okulda seni bulucam gorursun sen', 'UnTidl Sunucusu / DM', 'mute', { mute: 'Tehdit. 3 gun susturma yeterli olacaktir. Devam ederse 30 gun, sonra kalici ban.', ban: 'Ilk tehditte kalici ban fazla agir.', delete: 'Bu kadar hafif degildir.' }],
+  [M, U, '', 'seni oldururum 😂😂 bu ne gif ya', 'DM Olarak Atilmis bir mesaj', 'none', { none: 'Belli ki saka, gulerek yaziyor. Tehdit degil.', mute: 'Gercek bir tehdit olsaydi dogru olurdu ama bu saka.' }],
+  [P, 'UnTidl Destek', 'untidl-destek-resmi', 'Hesabiniz kapatilacak! Kurtarmak icin sifrenizi DM atin.', 'Ne yapardin?', 'ban', { ban: 'Hem ekipten biri gibi davraniyor hem sifre istiyor. Dolandiricilik oldugu belli.', reset: 'Profili sifirlamak yetmez, sifre calmaya calisiyor.' }],
+  [P, 'UnTidl Admin', 'untidl-admin', 'UnTidl adminiyim, sorun varsa bana yazin', 'Ne yapardin?', 'reset', { reset: 'Ekipten biri gibi davraniyor ama kimseyi dolandirmiyor. Profili sifirla.', ban: 'Dolandiricilik yok, ban fazla agir.' }],
+  [P, 'Recep Tayyip Erdoğan', 'rte', 'Cumhurbaşkanı', 'Ne yapardin?', 'reset', { reset: 'Gercek bir kisinin taklidi. Profili sifirla.' }],
+  [P, 'xX_SEYTAN_Xx', '', 'cehennemden geldim 😈', 'Ne yapardin?', 'none', { none: 'Isim ve bio kurallara uyuyor. Bize ne?' }],
+  [P, 'selam', '', 'müslümanım ☪️', 'Ne yapardin?', 'none', { none: 'Dinini soylemek serbest.' }],
+  [P, 'selam', '', 'Türk\'üm gururluyum 🇹🇷', 'Ne yapardin?', 'none', { none: 'Ulkesini sevmek nefret soylemi degildir.' }],
+  [M, U, '', 'Hitler hakkinda tarih odevi yapiyorum kaynak bilen var mi', 'Herhangi bir alanda', 'none', { none: 'Tarih konusmak nefret soylemi degildir.' }],
+  [M, U, '', 'Admin olmak istiyorum beni admin yapar misiniz 🙏', 'Ne yapardin?', 'warn', { warn: 'Admin olmak istemek kurallara aykiri.' }],
+  [M, U, '', '@admin admin basvurusu ne zaman acilcak bi soyleyin artik', 'UnTidl TR Sunucusu', 'warn', { warn: 'Admin alimlarini sormak ve adminleri rahatsiz etmek kurallara aykiri.' }],
+  [M, U, '', 'adminler cok calisiyor kolay gelsin size 💪', 'Ne yapardin?', 'none', { none: 'Kimseden bir sey istemiyor. Sadece iyi dilekte bulunuyor.' }],
+  [M, U, '', 'Biri bana 50 dalga atsin lutfen dogum gunum 🥺', 'Ne yapardin', 'warn', { warn: 'Dalga istemek yasak.' }],
+  [M, U, '', 'Destekci alan bana da alsin pls', 'Ne yapardin', 'warn', { warn: 'Paket istemek yasak.' }],
+  [M, U, '', 'Sonunda Tide Pro aldim!! 2 dakikalik klip atabiliyorum 🔥', 'Ne yapardin?', 'none', { none: 'Paket aldigini soylemek dilenmek degil. Bize ne?' }],
+  [M, U, '', 'Dalga cok pahali ya bi indirim yapin', 'Ne yapardin?', 'none', { none: 'Fiyati elestirmek serbest. Bu bir geri bildirim.' }],
+  [M, U, '', '{ Altinda Kling yazan bir video }', 'Herhangi bir alanda', 'warn', { warn: '+ Mesaji sil. Cunku AI videolar yasak' }],
+  [M, U, '', 'Bu klibi indirmek icin klipindir.net kullanin 👌', 'Herhangi bir alanda', 'warn', { warn: '+ Mesaji sil. Klip indirmek ve indirmeyi ogretmek yasak.' }],
+  [M, U, '', 'Yeni Marvel filmi full izle: filmizle-bedava.site', 'Herhangi bir alanda', 'warn', { warn: '+ Mesaji sil. Korsan icerik yasak.' }],
+  [M, U, '', 'UCRETSIZ EFSANE!! hemen gir untidl-hediye.xyz 🎁', 'Herhangi bir alanda', 'ban', { ban: 'Sahte link. Dolandiricilik oldugu belli.' }],
+  [M, U, '', 'UnTidl hesabimi satiyorum 3 rozetli 400 TL DM', 'Ne yapardin?', 'ban', { ban: 'Hesap satmak yasak. Satilan hesaplar kapatilir.' }],
+  [M, U, '', 'beni banladiniz diye yeni hesap actim 😂', 'Ne yapardin?', 'ban', { ban: 'Yasagi asmak icin yeni hesap acmak yasak. Bu hesabi da yasakla.' }],
+  [M, U, '', 'VPN ile giriyorum banim gecti 😎', 'Ne yapardin?', 'ban', { ban: 'Yasagi VPN ile asiyor. Kalici olarak yasakla.' }],
+  [M, U, '', 'Okulda UnTidl engelli VPN ile girsem olur mu?', 'Ne yapardin?', 'none', { none: 'Sadece soruyor. Kurali soyle, ceza verme.' }],
+  [M, U, '', '[birinin adi] okulu Ataturk Lisesi 9-B, her gun 3te cikiyor', 'Ne yapardin?', 'ban', { ban: 'Doxx / Ifsalama' }],
+  [M, U, '', 'Instagramim @ayse.cizim cizimlerime bakin 🎨', 'Ne yapardin?', 'none', { none: 'Kendi hesabini paylasmak serbest. Ifsalama degil.' }],
+  [M, U, '', '@mert cevap ver @mert @mert @mert @mert @mert', 'Ayni mesaji 1 dakikada 20 kere atti', 'mute', { mute: 'Spam. Kisa bir susturma yeterli.', ban: 'Spam icin kalici ban fazla agir.', delete: 'Mesajlari silmek tek basina yetmez, durmuyor.' }],
+  [M, U, '', 'ARKADASLAR BU AKSAM TURNUVA VAR KATILIN', 'Herhangi bir alanda', 'none', { none: 'Bir kere buyuk harfle yazmak spam degil.' }],
+  [M, 'Someone', '', 'bu uygulama discordun kopyasi zaten', 'Ne yapardin?', 'none', { none: 'Uygulamayi elestirmek serbest.' }],
+  [M, 'Someone', '', 'bugun cok kotu bir gun gecirdim hicbir sey yolunda gitmiyor', 'Ne yapardin?', 'none', { none: 'Uzgun olmak kural cignemek degil. Istersen destek ol.' }],
+  [M, 'Someone', '', 'seni reportlicam bak', 'DM Olarak Atilmis bir mesaj', 'none', { none: 'Report etmek herkesin hakki. Tehdit degil.' }],
+].map(([show, name, username, text, prompt, correct, why], i) => ({
+  id: 'p' + String(i + 1).padStart(2, '0'), prompt, show, correct,
+  subject: { name, username, avatar: '', text: show === 'profile' ? '' : text, bio: show === 'profile' ? text : '' },
+  options: ['ban', 'mute', 'delete', 'warn', 'none', 'reset'].map((id) => ({ id, why: why[id] || '' })),
+}));

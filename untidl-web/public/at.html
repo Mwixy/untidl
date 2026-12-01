@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>The @ Orbit</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  @font-face { font-family: 'Inter'; src: url('/fonts/Inter-Variable.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+  /* Layout: one full-bleed canvas (the sky) with a quiet caption pinned bottom-left. Single dark look by choice. */
+  :root {
+    --void: #07090b;        /* deep space, a hair of green */
+    --lime: #a1c349;        /* UnTidl green: the @ itself */
+    --teal: #3fd6c6;        /* far side of the spin */
+    --spark: #f3f5ee;       /* hottest particles, near the viewer */
+    --dim: #6f7a64;         /* caption text */
+    --display: 'Inter', 'Segoe UI', 'Arial Black', sans-serif;
+    --mono: ui-monospace, Consolas, 'Cascadia Mono', monospace;
+    color-scheme: dark;
+  }
+  html, body { height: 100%; }
+  body { background: var(--void); color: var(--spark); overflow: hidden; font-family: var(--mono); }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+  .cap {
+    position: fixed; left: 0; bottom: 0; padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    display: flex; align-items: flex-end; gap: 14px; pointer-events: none; max-width: 100%;
+  }
+  .cap b { pointer-events: auto; cursor: pointer; font-family: var(--display); font-size: clamp(34px, 6vw, 56px); line-height: .8; color: var(--lime); }
+  .cap span { font-size: 12px; line-height: 1.6; letter-spacing: .06em; color: var(--dim); text-transform: lowercase; min-width: 0; }
+  .cap span em { font-style: normal; color: var(--spark); }
+  .cap b:hover, .cap b:focus-visible { text-shadow: 0 0 14px var(--lime); outline: none; }
+  .mode {
+    position: fixed; right: 16px; top: calc(16px + env(safe-area-inset-top, 0px)); padding: 6px 10px; border-radius: 999px;
+    font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--void); background: var(--lime);
+    border: 0; font-family: var(--mono); font-weight: 600; cursor: pointer;
+  }
+  .mode:focus-visible { outline: 2px solid var(--spark); outline-offset: 3px; }
+</style>
+
+</head>
+<body>
+<canvas id="sky" aria-label="A spinning @ sign made of glowing particles, circled by rings of smaller @ signs"></canvas>
+<button class="mode" id="mode" type="button">mode: spin</button>
+<div class="cap"><b id="at" role="button" tabindex="0" aria-label="Download @.enc">@</b><span><em>move</em> to push · <em>click</em> to scatter<br><em>space</em> or the button to switch</span></div>
+
+<script>
+(() => {
+  const cv = document.getElementById('sky');
+  const ctx = cv.getContext('2d');
+  const modeBtn = document.getElementById('mode');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = getComputedStyle(document.documentElement);
+  const col = (n) => css.getPropertyValue(n).trim();
+  const LIME = hex(col('--lime')), TEAL = hex(col('--teal')), SPARK = hex(col('--spark'));
+
+  let W = 0, H = 0, DPR = 1, R = 200;           // R = radius of the @ on screen
+  let pts = [];                                   // particles
+  let stars = [];
+  let mode = 'spin';
+  const mouse = { x: -1e4, y: -1e4, on: false };
+
+  function hex(h) { const n = parseInt(h.replace('#', ''), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+  function resize() {
+    DPR = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    R = Math.min(W, H) * (W < 600 ? 0.22 : 0.3); // smaller on phones so the outer ring stays on screen
+    stars = Array.from({ length: Math.round(W * H / 5000) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + .2, p: Math.random() * 6.28 }));
+  }
+
+  // Sample the "@" glyph into points in [-1, 1]
+  function sampleGlyph() {
+    const S = 420, o = document.createElement('canvas');
+    o.width = o.height = S;
+    const c = o.getContext('2d');
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `900 ${S * 0.92}px ${col('--display')}`;
+    c.fillText('@', S / 2, S / 2 + S * 0.04);
+    const d = c.getImageData(0, 0, S, S).data;
+    const out = [];
+    const step = W < 600 ? 6 : 5;
+    for (let y = 0; y < S; y += step) for (let x = 0; x < S; x += step) {
+      if (d[(y * S + x) * 4 + 3] > 140) out.push([(x - S / 2) / (S / 2), (y - S / 2) / (S / 2)]);
+    }
+    return out;
+  }
+
+  function build() {
+    const g = sampleGlyph();
+    pts = g.map(([gx, gy], i) => ({
+      gx, gy, gz: (Math.random() - .5) * .16,                       // a little thickness so the spin reads as 3D
+      a: Math.random() * 6.283, rad: Math.sqrt(Math.random()) * 1.15, // galaxy slot
+      arm: i % 3,
+      x: W / 2 + (Math.random() - .5) * W, y: H / 2 + (Math.random() - .5) * H, vx: 0, vy: 0, z: 0, s: 1,
+    }));
+  }
+
+  // rings of small @s revolving around the big one
+  const rings = [
+    { n: 9, r: 1.55, tilt: .35, roll: .2, speed: .45, size: 18 },
+    { n: 12, r: 1.95, tilt: -.55, roll: -.4, speed: -.3, size: 14 },
+    { n: 7, r: 2.35, tilt: 1.15, roll: .9, speed: .22, size: 22 },
+  ];
+  function ringGlyphs(t) {
+    const out = [];
+    for (const ring of rings) for (let i = 0; i < ring.n; i++) {
+      const a = t * ring.speed + (i / ring.n) * Math.PI * 2;
+      // circle in the XZ plane, tilted around X, rolled around Z
+      let x = Math.cos(a) * ring.r, y = 0, z = Math.sin(a) * ring.r;
+      let y2 = y * Math.cos(ring.tilt) - z * Math.sin(ring.tilt), z2 = y * Math.sin(ring.tilt) + z * Math.cos(ring.tilt);
+      const x3 = x * Math.cos(ring.roll) - y2 * Math.sin(ring.roll), y3 = x * Math.sin(ring.roll) + y2 * Math.cos(ring.roll);
+      out.push({ x: x3, y: y3, z: z2, size: ring.size });
+    }
+    return out;
+  }
+  const project = (x, y, z) => { const f = 3.2 / (3.2 + z); return { sx: W / 2 + x * R * f, sy: H / 2 + y * R * f, f }; };
+
+  function drawRing(glyphs, front) {
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const g of glyphs) {
+      if ((g.z < 0) !== front) continue;
+      const p = project(g.x, g.y, g.z);
+      const depth = (1 - (g.z + 2.4) / 4.8);                      // 1 = near
+      const c = mix(TEAL, SPARK, Math.max(0, depth));
+      ctx.globalAlpha = .25 + depth * .75;
+      ctx.fillStyle = `rgb(${c.map(Math.round)})`;
+      ctx.font = `900 ${g.size * p.f * (W < 600 ? .8 : 1)}px ${col('--display')}`;
+      ctx.fillText('@', p.sx, p.sy);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function scatter(cx, cy) {
+    for (const p of pts) {
+      const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1;
+      const k = 18 + Math.random() * 26;
+      p.vx += dx / d * k + (Math.random() - .5) * 8; p.vy += dy / d * k + (Math.random() - .5) * 8;
+    }
+  }
+
+  let last = performance.now(), t = 0;
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, .05); last = now; t += dt;
+
+    // motion trails: paint the void over the last frame with a little transparency
+    ctx.fillStyle = `rgba(${hex(col('--void'))},.28)`;
+    ctx.fillRect(0, 0, W, H);
+
+    for (const s of stars) {
+      ctx.globalAlpha = .25 + .35 * Math.sin(t * 1.3 + s.p) ** 2;
+      ctx.fillStyle = '#c9d6c0';
+      ctx.fillRect(s.x, s.y, s.r, s.r);
+    }
+    ctx.globalAlpha = 1;
+
+    const rg = ringGlyphs(t);
+    drawRing(rg, false);                                            // far side of the rings, behind the @
+
+    const spin = t * .7, tilt = Math.sin(t * .4) * .25;
+    const cs = Math.cos(spin), sn = Math.sin(spin), ct = Math.cos(tilt), st = Math.sin(tilt);
+    const pull = mode === 'spin' ? 7.5 : 4.5, damp = .86;
+    ctx.globalCompositeOperation = 'lighter';
+    for (const p of pts) {
+      let tx, ty, tz;
+      if (mode === 'spin') {
+        // rotate the glyph around Y, then a gentle nod around X
+        const x1 = p.gx * cs - p.gz * sn, z1 = p.gx * sn + p.gz * cs;
+        tx = x1; ty = p.gy * ct - z1 * st; tz = p.gy * st + z1 * ct;
+      } else {
+        // galaxy: three spiral arms, inner stars orbit faster
+        const ang = p.a + p.arm * 2.094 + p.rad * 2.6 - t * (1.4 / (p.rad + .35));
+        tx = Math.cos(ang) * p.rad * 1.6; tz = Math.sin(ang) * p.rad * 1.6; ty = Math.sin(ang * 3 + t) * .05;
+        const y2 = ty * Math.cos(1.05) - tz * Math.sin(1.05); tz = ty * Math.sin(1.05) + tz * Math.cos(1.05); ty = y2;
+      }
+      const q = project(tx, ty, tz);
+      p.vx += (q.sx - p.x) * pull * dt; p.vy += (q.sy - p.y) * pull * dt;
+      if (mouse.on) {
+        const dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy, rr = (R * .45) ** 2;
+        if (d2 < rr) { const k = (1 - d2 / rr) * 2.6; const d = Math.sqrt(d2) || 1; p.vx += dx / d * k; p.vy += dy / d * k; }
+      }
+      p.vx *= damp; p.vy *= damp;
+      p.x += p.vx; p.y += p.vy; p.z = tz; p.s = q.f;
+
+      const near = Math.min(1, Math.max(0, .5 - tz * 2.2));         // 1 = facing you
+      const speed = Math.min(1, Math.hypot(p.vx, p.vy) / 14);
+      // green facing you, teal on the far side; only fast (scattered) particles flash white
+      const c = mix(mix(TEAL, LIME, near), SPARK, speed * .8);
+      ctx.fillStyle = `rgba(${c.map(Math.round)},${.18 + near * .42})`;
+      const sz = (1.1 + near * 1.6) * p.s * (W < 600 ? .85 : 1);
+      ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    drawRing(rg, true);                                             // near side, in front of the @
+    if (!calm) requestAnimationFrame(frame);
+  }
+
+  function setMode(m) { mode = m; modeBtn.textContent = 'mode: ' + m; if (calm) still(); }
+  function still() {                                                // reduced motion: one settled frame
+    for (let i = 0; i < 90; i++) frame(last + 16);
+  }
+
+  addEventListener('resize', () => { resize(); build(); if (calm) still(); });
+  cv.addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; });
+  cv.addEventListener('pointerleave', () => { mouse.on = false; mouse.x = mouse.y = -1e4; });
+  cv.addEventListener('pointerdown', (e) => { scatter(e.clientX, e.clientY); if (calm) still(); });
+  modeBtn.addEventListener('click', () => setMode(mode === 'spin' ? 'galaxy' : 'spin'));
+  // the corner @ downloads @.enc, and opens a page that can decrypt it
+  const atBtn = document.getElementById('at');
+  const grab = () => {
+    const a = Object.assign(document.createElement('a'), { href: '/at.enc', download: '@.enc' }); document.body.append(a); a.click(); a.remove();
+    window.open('https://www.devglan.com/online-tools/image-encryption-decryption', '_blank', 'noopener');
+  };
+  atBtn.addEventListener('click', grab);
+  atBtn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); grab(); } });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && parent !== window) parent.postMessage('untidl:at-close', location.origin); });
+  addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); setMode(mode === 'spin' ? 'galaxy' : 'spin'); } });
+
+  const start = () => {
+    resize(); build();
+    if (calm) still(); else requestAnimationFrame((n) => { last = n; frame(n); });
+  };
+  // the @ is sampled from the display face, so wait for it (but never longer than 1.5s)
+  Promise.race([document.fonts.load(`900 120px ${col('--display')}`), new Promise((r) => setTimeout(r, 1500))]).then(start, start);
+})();
+</script>
+</body>
+</html>

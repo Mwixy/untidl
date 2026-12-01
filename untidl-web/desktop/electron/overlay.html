@@ -1,0 +1,151 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data: 'self' http: https:; font-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  @font-face { font-family: 'Inter'; src: url('fonts/Inter-Variable.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font-family: 'Inter', 'Segoe UI', Arial, sans-serif; user-select: none; }
+  .voice { position: absolute; display: flex; flex-direction: column; gap: 6px; padding: 12px; }
+  .voice.top-left { top: 24px; left: 16px; }
+  .voice.top-right { top: 24px; right: 16px; align-items: flex-end; }
+  .voice.bottom-left { bottom: 24px; left: 16px; }
+  .voice.bottom-right { bottom: 24px; right: 16px; align-items: flex-end; }
+  .member { display: flex; align-items: center; gap: 8px; background: rgba(36, 48, 16, .8); border-radius: 18px; padding: 3px 12px 3px 3px; color: #fff; font-size: 14px; font-weight: 600; opacity: .72; transition: opacity .1s; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .member.speaking { opacity: 1; }
+  .av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; box-shadow: 0 0 0 2px transparent; transition: box-shadow .08s; flex-shrink: 0; }
+  .av img { width: 100%; height: 100%; object-fit: cover; }
+  .member.speaking .av { box-shadow: 0 0 0 2px #23a55a; }
+  .mute { color: #f23f43; display: flex; }
+  .title { font-size: 12px; font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: .03em; opacity: .7; text-shadow: 0 1px 3px #000; padding-left: 4px; }
+
+  /* Incoming call card (matches the reference design) */
+  .call { position: absolute; top: 32px; left: 50%; transform: translateX(-50%); width: 280px; background: #161718; border-radius: 12px; padding: 14px 20px 10px; color: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, .55); animation: drop .25s cubic-bezier(.2, 1.3, .5, 1); }
+  .call-name { text-align: center; font-size: 20px; font-weight: 500; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .call-name .av { width: 26px; height: 26px; animation: pulse 1.4s ease-in-out infinite; }
+  .call-sub { text-align: center; font-size: 20px; margin: 8px 0 18px; }
+  .btns { display: flex; justify-content: space-between; padding: 0 10px; }
+  .btn { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #ddd; }
+  .pill { font: inherit; padding: 0; width: 82px; height: 36px; border-radius: 18px; display: grid; place-items: center; color: #fff; border: 1.5px solid #cad593; cursor: pointer; transition: transform .12s, filter .12s, box-shadow .12s; }
+  .pill:hover { filter: brightness(1.12); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+  .pill:active { transform: scale(.95); }
+  .call { cursor: default; }
+  .pill.accept { background: #87a330; }
+  .pill.decline { background: #f16666; }
+  /* voice chat bubbles (cartoon speech bubbles, like in the app) */
+  .bubbles { position: absolute; bottom: 90px; display: flex; flex-direction: column; gap: 10px; }
+  .bubbles.right { right: 22px; align-items: flex-end; }
+  .bubbles.left { left: 22px; align-items: flex-start; }
+  .bitem { display: flex; align-items: flex-end; gap: 8px; animation: pop .45s cubic-bezier(.2, 1.6, .4, 1) both; }
+  .bubbles.left .bitem { flex-direction: row-reverse; }
+  .bitem.out { animation: away .55s ease-in forwards; }
+  .bitem .av { width: 34px; height: 34px; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+  .bub { position: relative; max-width: 300px; padding: 8px 12px; border-radius: 18px; background: #fff; color: #17181c; border: 2.5px solid #17181c; box-shadow: 3px 4px 0 #17181c;
+    font: 700 15px/1.3 "Comic Sans MS", "Comic Neue", Inter, "Segoe UI", sans-serif; overflow-wrap: anywhere; }
+  .bub b { display: block; font-size: 11px; color: #5865f2; margin-bottom: 1px; }
+  .bub img { width: 20px; height: 20px; object-fit: contain; vertical-align: -4px; }
+  .bub::after { content: ''; position: absolute; right: -8px; bottom: 8px; width: 14px; height: 14px; background: #fff; border-right: 2.5px solid #17181c; border-bottom: 2.5px solid #17181c; transform: rotate(-45deg); border-bottom-right-radius: 4px; }
+  .bubbles.left .bub::after { right: auto; left: -8px; transform: rotate(135deg); }
+  @keyframes pop { 0% { opacity: 0; transform: scale(.3) rotate(-8deg); } 60% { opacity: 1; transform: scale(1.08) rotate(3deg); } 100% { transform: none; } }
+  @keyframes away { to { opacity: 0; transform: translateY(-26px) scale(.9); } }
+  /* the keybind's box for typing a bubble while in a game */
+  .compose { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); width: 440px; display: flex; gap: 8px; padding: 8px; border-radius: 14px; background: #161718; box-shadow: 0 12px 40px rgba(0,0,0,.6); border: 2px solid #87a330; animation: pop .3s cubic-bezier(.2, 1.4, .4, 1) both; }
+  .compose input { flex: 1; min-width: 0; border: 0; outline: 0; background: #26282b; color: #fff; border-radius: 9px; padding: 10px 12px; font: 600 15px Inter, "Segoe UI", sans-serif; }
+  .compose .hint { position: absolute; top: calc(100% + 6px); left: 0; right: 0; text-align: center; color: #fff; font-size: 11px; opacity: .75; text-shadow: 0 1px 3px #000; }
+  @keyframes drop { from { opacity: 0; transform: translate(-50%, -20px); } }
+  @keyframes pulse { 50% { transform: scale(.9); } }
+</style>
+</head>
+<body>
+<div id="voice"></div><div id="call"></div><div id="bubbles" class="bubbles right"></div><div id="compose"></div>
+<script>
+  const ICON = {
+    logo: 'M5 3.5h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-6.2L8 22v-3.5H5a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3zM7.3 11a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zm6 0a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM8.5 14.2c1 .9 2.2 1.3 3.5 1.3s2.5-.4 3.5-1.3l-.9-1c-.7.6-1.6.9-2.6.9s-1.9-.3-2.6-.9z',
+    phone: 'M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z',
+    hangup: 'M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.956.956 0 0 1-.29-.7c0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 0 0-2.67-1.85.996.996 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z',
+    micOff: 'M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3 3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z',
+    headsetOff: 'M12 4c3.87 0 7 3.13 7 7v2h-2.92L21 17.92V11c0-4.97-4.03-9-9-9-1.95 0-3.76.62-5.23 1.69l1.43 1.43C9.3 4.41 10.6 4 12 4zM2.27 1.72 1 3l3.33 3.32C3.49 7.68 3 9.29 3 11v7c0 1.66 1.34 3 3 3h3v-8H5v-2c0-1.17.29-2.26.79-3.22L15 17v4h3c.3 0 .59-.06.86-.14L21 23l1.27-1.27-20-20.01z',
+  };
+  const svg = (n, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="${ICON[n]}"/></svg>`;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const av = (m, size) => `<div class="av" style="background:${esc(m.color || '#87a330')}">${m.avatar ? `<img src="${esc(m.avatar)}">` : `<span style="color:#fff">${svg('logo', Math.round(size * .62))}</span>`}</div>`;
+
+  const voiceEl = document.getElementById('voice');
+  const callEl = document.getElementById('call');
+  let callKey = null;
+
+  // The overlay is click-through; hovering the call card makes it clickable (mouse support).
+  callEl.addEventListener('mouseenter', () => window.overlay.setInteractive(true));
+  callEl.addEventListener('mouseleave', () => window.overlay.setInteractive(false));
+  callEl.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act) {
+      window.overlay.setInteractive(false);
+      window.overlay.click(act);
+    }
+  });
+
+  // voice chat bubbles: bottom-right (bottom-left when the voice list sits there), newest at the bottom, 6 seconds each
+  const bubblesEl = document.getElementById('bubbles');
+  let voiceCorner = '';
+  window.overlay.onBubble?.((b) => {
+    bubblesEl.className = 'bubbles ' + (voiceCorner === 'bottom-right' ? 'left' : 'right');
+    const origin = /^https?:\/\/[^/]+$/.test(b.origin || '') ? b.origin : '';
+    const text = esc(b.text).replace(/&lt;:([a-z0-9_]{2,32}):([a-f0-9]{40}\.(?:png|jpg|gif|webp))&gt;/gi, (all, name, file) => origin ? `<img src="${origin}/media/${file}" alt=":${name}:">` : `:${name}:`);
+    const el = document.createElement('div');
+    el.className = 'bitem';
+    el.innerHTML = `${av(b, 34)}<div class="bub"><b>${esc(b.name)}</b><span>${text}</span></div>`;
+    bubblesEl.append(el);
+    while (bubblesEl.children.length > 4) bubblesEl.firstElementChild.remove();
+    setTimeout(() => el.classList.add('out'), 6000);
+    setTimeout(() => el.remove(), 6600);
+  });
+
+  // the "say something in voice" keybind: a box to type in, on top of the game
+  const composeEl = document.getElementById('compose');
+  let composeOpen = false;
+  const finish = (text) => { if (!composeOpen) return; composeOpen = false; composeEl.innerHTML = ''; window.overlay.composeDone(text || ''); };
+  window.overlay.onCompose?.((d) => {
+    if (!d.open) { composeOpen = false; composeEl.innerHTML = ''; return; }
+    composeOpen = true;
+    composeEl.innerHTML = `<form class="compose"><input maxlength="120" autocomplete="off" placeholder="${esc(d.placeholder || '')}"><div class="hint">Enter ↵ · Esc</div></form>`;
+    const input = composeEl.querySelector('input');
+    composeEl.querySelector('form').onsubmit = (e) => { e.preventDefault(); finish(input.value); };
+    input.onkeydown = (e) => { if (e.key === 'Escape') finish(''); };
+    setTimeout(() => input.focus(), 30);
+  });
+  // (a click outside the box, or the box losing the keyboard, closes it)
+  document.addEventListener('mousedown', (e) => { if (composeOpen && !e.target.closest('.compose') && !e.target.closest('#call')) finish(''); });
+  window.addEventListener('blur', () => setTimeout(() => { if (composeOpen && !document.hasFocus()) finish(''); }, 150));
+
+  window.overlay.onData((d) => {
+    voiceCorner = d.enabled && d.voice ? d.pos || 'top-left' : '';
+    const text = d.text || { incoming: 'Incoming Voice Call', accept: 'Accept', decline: 'Decline' };
+    const keys = d.keys || { accept: 'F5', decline: 'F6' };
+    document.documentElement.lang = d.lang || 'en';
+
+    voiceEl.innerHTML = d.enabled && d.voice
+      ? `<div class="voice ${esc(d.pos || 'top-left')}"><div class="title">${esc(d.voice.title)}</div>${d.voice.members.map((m) => `
+        <div class="member ${m.speaking ? 'speaking' : ''}">${av(m, 28)}<span>${esc(m.name)}</span>${m.deafened ? `<span class="mute">${svg('headsetOff', 16)}</span>` : m.muted ? `<span class="mute">${svg('micOff', 16)}</span>` : ''}</div>`).join('')}</div>`
+      : '';
+
+    // only rebuild the call card when the call changes, so hover state and the animation survive updates
+    const key = d.call ? JSON.stringify([d.call, text, keys]) : null;
+    if (key === callKey) return;
+    callKey = key;
+    if (!d.call) {
+      callEl.innerHTML = '';
+      window.overlay.setInteractive(false);
+      return;
+    }
+    callEl.innerHTML = `<div class="call">
+      <div class="call-name">${av(d.call, 26)}<span>${esc(d.call.name)}</span></div>
+      <div class="call-sub">${esc(text.incoming)}</div>
+      <div class="btns">
+        <div class="btn"><button class="pill accept" data-act="accept" title="${esc(text.accept)}">${svg('phone', 18)}</button>${esc(keys.accept || '')}</div>
+        <div class="btn"><button class="pill decline" data-act="decline" title="${esc(text.decline)}">${svg('hangup', 18)}</button>${esc(keys.decline || '')}</div>
+      </div></div>`;
+  });
+</script>
+</body>
+</html>
